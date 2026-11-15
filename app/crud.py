@@ -7,6 +7,8 @@ from app.models import Answer, Question, User
 from app.schemas import AnswerCreate, QuestionCreate, UserCreate
 from app.core.security import hash_password, verify_password
 
+from app.exceptions import QuestionNotFoundError
+
 
 # QUESTIONS
 async def get_questions(
@@ -25,13 +27,13 @@ async def get_questions(
 
 
 async def get_question(
-    db: AsyncSession,
-    question_id: int,
-) -> Optional[Question]:
-    """Получить вопрос по ID."""
-    stmt = select(Question).where(Question.id == question_id)
-    result = await db.execute(stmt)
-    return result.scalar_one_or_none()
+        db: AsyncSession, 
+        question_id: int) -> Question:
+    """Получить вопрос или выбросить QuestionNotFoundError."""
+    question = await db.get(Question, question_id)
+    if not question:
+        raise QuestionNotFoundError(question_id)
+    return question
 
 
 async def create_question(
@@ -46,14 +48,13 @@ async def create_question(
     return db_question
 
 
-async def delete_question(db: AsyncSession, question_id: int) -> bool:
-    """Удалить вопрос."""
-    question = await get_question(db, question_id)
+async def delete_question(db: AsyncSession, question_id: int) -> None:
+    """Удалить вопрос или выбросить QuestionNotFoundError."""
+    question = await db.get(Question, question_id)
     if not question:
-        return False
+        raise QuestionNotFoundError(question_id)
     await db.delete(question)
     await db.commit()
-    return True
 
 
 # ANSWERS

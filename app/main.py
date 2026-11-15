@@ -12,32 +12,38 @@ from app import crud
 from app.database import get_db
 from app.services.ai_client import evaluate_answer
 from app.dependencies import get_ai_client, get_current_user, require_role
-from app.schemas import (QuestionCreate, 
-                         QuestionResponse,
-                         AnswerCreate, 
-                         QuestionCreate,
-                         QuestionResponse,
-                         UserInToken,
-                         EvaluationResponse,
-                         UserResponse)
+from app.schemas import (
+    QuestionCreate,
+    QuestionResponse,
+    AnswerCreate,
+    QuestionCreate,
+    QuestionResponse,
+    UserInToken,
+    EvaluationResponse,
+    UserResponse,
+)
 from app.routers.auth import router as auth_router
 from app.models import User
 from app.middleware import log_requests
+from app.error_handlers import register_error_handlers
 
 # from app.services.ai_client import AIClient
 
 
-logging.basicConfig(level=logging.INFO,
-                    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
 
 
 app = FastAPI(
     title="Interview Prep Bot",
     description="AI помощник для подготовки к техническим собеседованиям",
-    version="0.1.0"
+    version="0.1.0",
 )
 
-app.middleware('http')(log_requests)
+register_error_handlers(app)
+
+app.middleware("http")(log_requests)
 
 # Настраиваем CORS
 app.add_middleware(
@@ -60,16 +66,14 @@ app.include_router(auth_router)
 async def get_question_endpoint(
     question_id: int,
     db: AsyncSession = Depends(get_db),
-):
-    question = await crud.get_question(db, question_id)
-    if not question:
-        raise HTTPException(status_code=404, detail="Question not found")
-    return question
+) -> QuestionResponse:
+    # crud сам выбросит QuestionNotFoundError → обработчик вернёт 404
+    return await crud.get_question(db, question_id)
 
 
 @app.get("/questions", response_model=list[QuestionResponse])
 async def get_questions_endpoint(
-    topic: Optional[str] = None, 
+    topic: Optional[str] = None,
     skip: int = 0,
     limit: int = 10,
     db: AsyncSession = Depends(get_db),
@@ -80,11 +84,7 @@ async def get_questions_endpoint(
 
 @app.get("/questions/{question_id}/answers")
 async def get_answers(question_id: int, limit: int = 5):
-    return {
-        'question_id': question_id,
-        'limit': limit,
-        'answers': []
-    }
+    return {"question_id": question_id, "limit": limit, "answers": []}
 
 
 @app.post("/questions", response_model=QuestionResponse, status_code=201)
@@ -97,26 +97,14 @@ async def create_question_endpoint(
     return await crud.create_question(db, question)
 
 
-@app.delete('/questions/{question_id}', status_code=204)
+@app.delete("/questions/{question_id}", status_code=204)
 async def delete_question(question_id: int):
     db = questions
     for q in db:
-        if q['id'] == question_id:
+        if q["id"] == question_id:
             db.remove(q)
             return {}
-    return {'error': 'Question not found'}
-
-
-@app.delete("/questions/{question_id}", status_code=204)
-async def delete_question_endpoint(
-    question_id: int,
-    db: AsyncSession = Depends(get_db),
-    current_user: UserInToken = Depends(get_current_user),
-) -> None:
-    """Удалить вопрос. Только для авторизованных."""
-    deleted = await crud.delete_question(db, question_id)
-    if not deleted:
-        raise HTTPException(status_code=404, detail="Question not found")
+    return {"error": "Question not found"}
 
 
 @app.delete(
@@ -136,7 +124,7 @@ async def delete_question_endpoint(
 
 @app.get("/topics")
 async def get_topics():
-    return {'list_topics': list(set(q["topic"] for q in questions))}
+    return {"list_topics": list(set(q["topic"] for q in questions))}
 
 
 @app.get("/me")
@@ -162,11 +150,15 @@ async def evaluate_user_answer_endpoint(
     question = await crud.get_question(db, question_id)
     if not question:
         raise HTTPException(status_code=404, detail="Question not found")
-    
+
     evaluation = await evaluate_answer(question.text, answer.text)
-    
+
     db_answer = await crud.create_answer(
-        db, answer, question_id, current_user.id, evaluation,
+        db,
+        answer,
+        question_id,
+        current_user.id,
+        evaluation,
     )
-    
+
     return EvaluationResponse(answer_id=db_answer.id, evaluation=evaluation)
