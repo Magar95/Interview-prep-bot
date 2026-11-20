@@ -26,6 +26,7 @@ from app.routers.auth import router as auth_router
 from app.models import User
 from app.middleware import log_requests
 from app.error_handlers import register_error_handlers
+from app.logging_config import setup_logging
 
 # from app.services.ai_client import AIClient
 
@@ -34,6 +35,8 @@ logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 
+# Настраиваем логирование ПЕРЕД созданием app
+setup_logging()
 
 app = FastAPI(
     title="Interview Prep Bot",

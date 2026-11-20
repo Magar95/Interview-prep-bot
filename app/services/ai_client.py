@@ -1,23 +1,31 @@
+import logging 
 import asyncio
 
+from app.exceptions import AIServiceError
 
-async def evaluate_answer(question: str, user_answer: str) -> dict:
-    """
-    Отправляет ответ пользователя в LLM для оценки.
+logger = logging.getLogger("app.ai")
 
-    Args:
-        question: Текст вопроса
-        user_answer: Ответ пользователя
 
-    Returns:
-        dict: Оценка, фидбек, сильные и слабые стороны
-    """
-    # Имитация задержки ответа от LLM (500 мс)
-    await asyncio.sleep(0.5)
-
-    return {
-        "score": 7,
-        "feedback": f"Ответ на вопрос '{question[:30]}...' принят. Оценка: 7/10",
-        "strengths": ["Чёткое определение", "Пример использования"],
-        "improvements": ["Можно добавить больше деталей"],
-    }
+class AIClient:
+    async def evaluate_answer(self, question: str, user_answer: str) -> dict:
+        """
+            Отправляет ответ пользователя в LLM для оценки.
+        
+            Args:
+                question: Текст вопроса
+                user_answer: Ответ пользователя
+        
+            Returns:
+                dict: Оценка, фидбек, сильные и слабые стороны
+            """
+        
+        logger.info(f"AI evaluate: question_len={len(question)}, answer_len={len(user_answer)}")
+        
+        try:
+            # ... вызов LLM ...
+            result = {"score": 7, "feedback": "..."}
+            logger.info(f"AI success: score={result['score']}")
+            return result
+        except Exception as e:
+            logger.error(f"AI failed: {type(e).__name__}: {e}", exc_info=True)
+            raise AIServiceError(str(e)) from e
