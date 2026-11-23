@@ -8,7 +8,7 @@ from app import crud
 from app.core.security import decode_access_token
 from app.database import get_db
 from app.models import User
-# from app.services.ai_client import AIClient
+from app.services.ai_client import AIClient
 
 
 # OAuth2 схема: извлекает токен из заголовка Authorization: Bearer ...
@@ -17,8 +17,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 async def get_ai_client():  # -> AIClient
     """Возвращает клиент для работы с LLM."""
-    # return AIClient()
-    pass
+    return AIClient()
 
 
 async def get_current_user(
