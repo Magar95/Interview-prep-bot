@@ -15,7 +15,7 @@ from app.services.ai_client import AIClient
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 
-async def get_ai_client():  # -> AIClient
+async def get_ai_client() -> AIClient: 
     """Возвращает клиент для работы с LLM."""
     return AIClient()
 
