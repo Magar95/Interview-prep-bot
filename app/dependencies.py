@@ -1,14 +1,16 @@
-from typing import Annotated
+from typing import Annotated, AsyncGenerator
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
+from redis.asyncio import Redis
 
 from app import crud
 from app.core.security import decode_access_token
 from app.database import get_db
 from app.models import User
 from app.services.ai_client import AIClient
+from app.core.config import settings
 
 
 # OAuth2 схема: извлекает токен из заголовка Authorization: Bearer ...
@@ -73,3 +75,13 @@ def require_role(role: str):
     return check_role
 
 
+async def get_redis() -> AsyncGenerator[Redis, None]:
+    """Зависимость для Redis-клиента."""
+    client = Redis.from_url(
+        settings.REDIS_URL,
+        decode_responses=True,
+    )
+    try:
+        yield client
+    finally:
+        await client.close()

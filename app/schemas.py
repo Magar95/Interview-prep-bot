@@ -28,8 +28,7 @@ class QuestionResponse(QuestionBase):
 class AnswerBase(BaseModel):
     """Базовая схема ответа"""
 
-    question_id: int
-    text: str = Field(..., min_length=1, max_length=500)
+    text: str = Field(..., min_length=1, max_length=5000)
 
 
 class AnswerCreate(AnswerBase):
