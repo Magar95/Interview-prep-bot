@@ -1,7 +1,7 @@
 from typing import Annotated, AsyncGenerator
 
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import OAuth2PasswordBearer, HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
 from redis.asyncio import Redis
 
@@ -16,6 +16,8 @@ from app.core.config import settings
 # OAuth2 схема: извлекает токен из заголовка Authorization: Bearer ...
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
+http_bearer_scheme = HTTPBearer()
+
 
 async def get_ai_client() -> AIClient: 
     """Возвращает клиент для работы с LLM."""
@@ -23,7 +25,8 @@ async def get_ai_client() -> AIClient:
 
 
 async def get_current_user(
-    token: Annotated[str, Depends(oauth2_scheme)],
+    # token: Annotated[str, Depends(oauth2_scheme)],
+    credentials: Annotated[HTTPAuthorizationCredentials, Depends(http_bearer_scheme)],
     db: AsyncSession = Depends(get_db),
 ) -> User:
     """
@@ -31,6 +34,8 @@ async def get_current_user(
     
     Проверяет JWT-токен и возвращает пользователя из БД.
     """
+    token = credentials.credentials
+
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",

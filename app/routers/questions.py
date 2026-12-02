@@ -47,11 +47,12 @@ async def get_questions_endpoint(
     return await crud.get_questions(db, topic=topic, skip=skip, limit=limit)
 
 
-@router.post("", response_model=QuestionResponse, status_code=201)
+@router.post("", response_model=QuestionResponse, 
+             status_code=201, dependencies=[Depends(get_current_user)])
 async def create_question_endpoint(
     question: QuestionCreate,
     db: Annotated[AsyncSession, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)],
+    # current_user: Annotated[User, Depends(get_current_user)],
 ) -> QuestionResponse:
     """Создать вопрос. Только для авторизованных."""
     return await crud.create_question(db, question)
