@@ -8,4 +8,5 @@ __pycache__/
 *.env
 *.log
 .DS_Store
-
+.mypy_cache/
+.ruff_cache/

@@ -1,5 +1,5 @@
 import json
-import logging 
+import logging
 import asyncio
 import hashlib
 
@@ -20,11 +20,12 @@ class AIClient:
         self.model = settings.GROQ_MODEL
         self.api_key = settings.GROQ_API_KEY
 
-    async def evaluate_answer(self, 
-                              question: str, 
-                              user_answer: str, 
-                              redis: Redis | None = None,
-                              ) -> dict:
+    async def evaluate_answer(
+        self,
+        question: str,
+        user_answer: str,
+        redis: Redis | None = None,
+    ) -> dict:
         """
         Оценивает ответ пользователя через Groq LLM.
 
@@ -38,6 +39,11 @@ class AIClient:
         Raises:
             AIServiceError: если LLM недоступен или вернул невалидный ответ.
         """
+        if not question or not question.strip():
+            raise AIServiceError("Question must not be empty")
+        if not user_answer or not user_answer.strip():
+            raise AIServiceError("Answer must not be empty")
+        
         if not self.api_key:
             raise AIServiceError("GROQ_API_KEY is not set")
 
@@ -80,14 +86,16 @@ class AIClient:
             logger.error(f"Groq timeout: {e}")
             raise AIServiceError("LLM request timed out") from e
         except httpx.HTTPStatusError as e:
-            logger.error(f"Groq HTTP error: {e.response.status_code} — {e.response.text[:200]}")
+            logger.error(
+                f"Groq HTTP error: {e.response.status_code} — {e.response.text[:200]}"
+            )
             raise AIServiceError(f"LLM returned {e.response.status_code}") from e
         except httpx.RequestError as e:
             logger.error(f"Groq request failed: {e}")
             raise AIServiceError(f"LLM request failed: {e}") from e
 
         result = self._parse_response(data)
-        
+
         # Сохраняем в кэш на 1 час
         if redis and cache_key:
             await redis.setex(cache_key, 3600, json.dumps(result))
@@ -101,8 +109,8 @@ class AIClient:
             "Ты — опытный технический интервьюер. "
             "Оцени ответ кандидата на вопрос по программированию. "
             "Верни ТОЛЬКО JSON без markdown и пояснений. "
-            "Формат: {\"score\": int (1-10), \"feedback\": str, "
-            "\"strengths\": list[str], \"improvements\": list[str]}. "
+            'Формат: {"score": int (1-10), "feedback": str, '
+            '"strengths": list[str], "improvements": list[str]}. '
             "score: 1-3 — плохо, 4-6 — средне, 7-8 — хорошо, 9-10 — отлично. "
             "feedback: 2-3 предложения. "
             "strengths: 1-3 пункта. "
@@ -125,15 +133,16 @@ class AIClient:
         # Валидация полей
         required = {"score", "feedback", "strengths", "improvements"}
         if not required.issubset(result.keys()):
-            raise AIServiceError(f"LLM response missing fields: {required - result.keys()}")
+            raise AIServiceError(
+                f"LLM response missing fields: {required - result.keys()}"
+            )
 
         if not isinstance(result["score"], int) or not (1 <= result["score"] <= 10):
             raise AIServiceError("LLM returned invalid score")
-
+        print(result)
         return result
 
     def _make_cache_key(self, question: str, user_answer: str) -> str:
-            """Детерминированный ключ кэша."""
-            raw = f"{question}|{user_answer}"
-            return f"ai:eval:{hashlib.sha256(raw.encode()).hexdigest()}"
-
+        """Детерминированный ключ кэша."""
+        raw = f"{question}|{user_answer}"
+        return f"ai:eval:{hashlib.sha256(raw.encode()).hexdigest()}"

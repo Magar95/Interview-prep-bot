@@ -1,7 +1,7 @@
 from typing import Optional
 from typing import Annotated
 
-from fastapi import HTTPException, Depends, APIRouter
+from fastapi import Depends, APIRouter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import crud
@@ -11,7 +11,6 @@ from app.schemas import (
     QuestionCreate,
     QuestionResponse,
 )
-from app.models import User
 
 router = APIRouter(prefix="/questions", tags=["questions"])
 
@@ -33,22 +32,26 @@ async def get_questions_endpoint(
     limit: int = 10,
 ) -> list[QuestionResponse]:
     """
-        Получить список вопросов с фильтрацией и пагинацией.
-        
-        Args:
-            db: Сессия БД.
-            topic: Фильтр по теме (опционально).
-            skip: Сколько записей пропустить.
-            limit: Максимум записей.
-        
-        Returns:
-            Список вопросов.
+    Получить список вопросов с фильтрацией и пагинацией.
+
+    Args:
+        db: Сессия БД.
+        topic: Фильтр по теме (опционально).
+        skip: Сколько записей пропустить.
+        limit: Максимум записей.
+
+    Returns:
+        Список вопросов.
     """
     return await crud.get_questions(db, topic=topic, skip=skip, limit=limit)
 
 
-@router.post("", response_model=QuestionResponse, 
-             status_code=201, dependencies=[Depends(get_current_user)])
+@router.post(
+    "",
+    response_model=QuestionResponse,
+    status_code=201,
+    dependencies=[Depends(get_current_user)],
+)
 async def create_question_endpoint(
     question: QuestionCreate,
     db: Annotated[AsyncSession, Depends(get_db)],
@@ -69,4 +72,3 @@ async def delete_question_endpoint(
 ) -> None:
     """Удалить вопрос. Только для админов."""
     await crud.delete_question(db, question_id)
-
