@@ -56,6 +56,17 @@ class AIClient:
                 logger.info(f"AI cache hit: {cache_key[:20]}...")
                 return json.loads(cached)
 
+        data = await self._call_groq(question=question, user_answer=user_answer)
+        result = self._parse_response(data)
+
+        # Сохраняем в кэш на 1 час
+        if redis and cache_key:
+            await redis.setex(cache_key, 3600, json.dumps(result))
+            logger.info(f"AI cache set: {cache_key[:20]}...")
+
+        return result
+
+    async def _call_groq(self, question, user_answer):
         system_prompt = self._build_system_prompt()
         user_prompt = self._build_user_prompt(question, user_answer)
 
@@ -80,7 +91,7 @@ class AIClient:
                     raise AIServiceError("Groq rate limit exceeded. Try again later.")
 
                 response.raise_for_status()
-                data = response.json()
+                return response.json()
 
         except httpx.TimeoutException as e:
             logger.error(f"Groq timeout: {e}")
@@ -93,15 +104,6 @@ class AIClient:
         except httpx.RequestError as e:
             logger.error(f"Groq request failed: {e}")
             raise AIServiceError(f"LLM request failed: {e}") from e
-
-        result = self._parse_response(data)
-
-        # Сохраняем в кэш на 1 час
-        if redis and cache_key:
-            await redis.setex(cache_key, 3600, json.dumps(result))
-            logger.info(f"AI cache set: {cache_key[:20]}...")
-
-        return result
 
     def _build_system_prompt(self) -> str:
         """System-промпт для оценки ответов."""
